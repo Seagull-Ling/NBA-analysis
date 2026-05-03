@@ -12,15 +12,32 @@
 </div>
 
 <div class="alert alert-info">
-    <i class="bi bi-info-circle"></i> 使用K-Means聚类算法对球员进行分类分析。基于得分、命中率、三分命中率、罚球命中率等指标进行聚类。
+    <i class="bi bi-info-circle"></i> 提供两种分析功能：K-Means聚类分析（球员分类）和综合评分分析（得分与效率排行）。可独立运行任意一个功能。
 </div>
 
 <div class="row mb-4">
-    <div class="col-12">
-        <div class="card">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-diagram-3"></i> 球员聚类分析
+            </div>
             <div class="card-body text-center">
+                <p class="text-muted mb-3">使用K-Means算法对球员进行分类分析</p>
                 <button class="btn btn-primary btn-lg" id="runAnalysisBtn">
                     <i class="bi bi-play-circle"></i> 运行聚类分析
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> 综合评分分析
+            </div>
+            <div class="card-body text-center">
+                <p class="text-muted mb-3">查看得分排行、效率分析等统计图表</p>
+                <button class="btn btn-success btn-lg" id="runScoreAnalysisBtn">
+                    <i class="bi bi-bar-chart"></i> 查看得分分析
                 </button>
             </div>
         </div>
@@ -45,17 +62,6 @@
                 <i class="bi bi-info-circle"></i> 聚类信息
             </div>
             <div class="card-body" id="clusterInfoBody">
-            </div>
-        </div>
-        
-        <div class="card mt-4">
-            <div class="card-header">
-                <i class="bi bi-bar-chart"></i> 综合评分分析
-            </div>
-            <div class="card-body text-center">
-                <button class="btn btn-success" id="runScoreAnalysisBtn">
-                    <i class="bi bi-graph-up"></i> 查看得分分析
-                </button>
             </div>
         </div>
     </div>
@@ -115,6 +121,7 @@ $(document).ready(function() {
         btn.prop('disabled', true);
         btn.html('<i class="bi bi-hourglass-split"></i> 分析中...');
         
+        $('#analysisResults').show();
         showLoading('clusteringChart');
         
         $.ajax({
@@ -133,8 +140,6 @@ $(document).ready(function() {
                         clusterHtml += '</div>';
                     });
                     $('#clusterInfoBody').html(clusterHtml);
-                    
-                    $('#analysisResults').show();
                 } else {
                     showError('clusteringChart', response.error || '分析失败');
                 }
@@ -150,6 +155,12 @@ $(document).ready(function() {
     });
     
     $('#runScoreAnalysisBtn').click(function() {
+        var btn = $(this);
+        btn.prop('disabled', true);
+        btn.html('<i class="bi bi-hourglass-split"></i> 加载中...');
+        
+        $('#scoreAnalysisResults').show();
+        $('#scoreChart').show();
         showLoading('scoreChart');
         
         $.ajax({
@@ -164,14 +175,18 @@ $(document).ready(function() {
                     $('#avgThree').text(response.stats.avg_three + '%');
                     $('#avgFt').text(response.stats.avg_ft + '%');
                     
-                    $('#scoreAnalysisResults').show();
                     $('#statsSummary').show();
                 } else {
                     showError('scoreChart', response.error || '分析失败');
                 }
             },
-            error: function() {
+            error: function(xhr, status, error) {
+                console.log('Error:', xhr, status, error);
                 showError('scoreChart', '请求失败，请重试');
+            },
+            complete: function() {
+                btn.prop('disabled', false);
+                btn.html('<i class="bi bi-bar-chart"></i> 查看得分分析');
             }
         });
     });
