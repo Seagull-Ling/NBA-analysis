@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from data_loader import merge_all_data, load_score_data, load_detailed_data
+from data_loader import merge_all_data, load_score_data, load_detailed_data, find_player_by_name
 from config import WEIGHTS, FACTORS
 
 
@@ -101,10 +101,7 @@ class PlayerEvaluator:
         if self.scores is None:
             self.evaluate()
         
-        player = self.scores[self.scores['球员'].str.contains(player_name, case=False, na=False)]
-        if len(player) > 0:
-            return player.iloc[0]
-        return None
+        return find_player_by_name(self.scores, player_name)
     
     def calculate_per_like_score(self, player_row):
         score = player_row['得分']

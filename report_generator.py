@@ -3,6 +3,7 @@ from datetime import datetime
 from config import REPORT_DIR, OUTPUT_DIR
 from player_evaluation import PlayerEvaluator
 from career_trend import CareerTrendAnalyzer
+from data_loader import find_player_by_name
 
 
 class ReportGenerator:
@@ -11,16 +12,44 @@ class ReportGenerator:
         self.trend_analyzer = CareerTrendAnalyzer()
         self.evaluator.evaluate()
     
-    def generate_player_report(self, player_name):
-        player_analysis = self.evaluator.analyze_player_strengths_weaknesses(player_name)
-        if player_analysis is None:
-            return f"未找到球员: {player_name}"
+    def _find_season_player(self, player_name):
+        player_name = player_name.strip()
         
-        career_analysis = None
+        for p in self.trend_analyzer.available_players:
+            if player_name == p:
+                return p
+        
         for p in self.trend_analyzer.available_players:
             if player_name in p or p in player_name:
-                career_analysis = self.trend_analyzer.analyze_career_stage(p)
-                break
+                return p
+        
+        name_parts = player_name.replace('-', ' ').replace('·', ' ').split()
+        for p in self.trend_analyzer.available_players:
+            db_parts = p.replace('-', ' ').replace('·', ' ').split()
+            common = set(name_parts) & set(db_parts)
+            if len(common) >= 1:
+                return p
+        
+        return None
+    
+    def generate_player_report(self, player_name):
+        print(f"正在查找球员: {player_name}")
+        
+        player_analysis = self.evaluator.analyze_player_strengths_weaknesses(player_name)
+        
+        if player_analysis is None:
+            return f"未找到球员: {player_name}\n可用球员: {self.evaluator.scores['球员'].tolist()}"
+        
+        print(f"找到球员: {player_analysis['球员']}")
+        
+        career_analysis = None
+        season_player = self._find_season_player(player_analysis['球员'])
+        if season_player:
+            career_analysis = self.trend_analyzer.analyze_career_stage(season_player)
+        else:
+            season_player = self._find_season_player(player_name)
+            if season_player:
+                career_analysis = self.trend_analyzer.analyze_career_stage(season_player)
         
         report = []
         report.append("=" * 80)

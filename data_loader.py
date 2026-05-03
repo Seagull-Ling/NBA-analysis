@@ -34,13 +34,11 @@ def load_score_data():
 
 
 def load_detailed_data():
-    try:
-        df = read_csv_safe(SCORE_FOURTH_CSV, 'gbk')
-    except:
-        print("警告: ScoreFouth.csv 读取失败，将使用基础数据")
+    rows = []
+    
+    if not os.path.exists(SCORE_FOURTH_CSV):
         return pd.DataFrame()
     
-    rows = []
     with open(SCORE_FOURTH_CSV, 'rb') as f:
         raw_data = f.read()
     
@@ -57,8 +55,6 @@ def load_detailed_data():
     
     lines = text.strip().split('\n')
     
-    expected_cols = ['球员', '得分', '命中率', '三分命中率', '罚球命中率', '篮板', '助攻', '抢断', '盖帽']
-    
     for line in lines[1:]:
         line = line.strip()
         if not line:
@@ -72,6 +68,8 @@ def load_detailed_data():
             player_name = parts[0].strip().replace('"', '').replace('\n', '').replace('\r', '')
             if '（' in player_name:
                 player_name = player_name.split('（')[0]
+            if '(' in player_name:
+                player_name = player_name.split('(')[0]
             
             row = {
                 '球员': player_name,
@@ -119,9 +117,35 @@ def load_season_data():
     return all_season_data
 
 
+def get_player_latest_from_season(season_data, player_name):
+    player_seasons = season_data[season_data['球员'] == player_name]
+    if player_seasons.empty:
+        return None
+    
+    latest = player_seasons.iloc[-1]
+    avg_data = player_seasons[['得分', '命中率', '三分命中率', '罚球命中率', '篮板', '助攻', '抢断', '盖帽']].mean()
+    
+    return {
+        '球员': player_name,
+        '球队': '未知',
+        '排名': 999,
+        '得分': latest['得分'],
+        '命中率': latest['命中率'],
+        '三分命中率': latest['三分命中率'],
+        '罚球命中率': latest['罚球命中率'],
+        '篮板': latest['篮板'],
+        '助攻': latest['助攻'],
+        '抢断': latest['抢断'],
+        '盖帽': latest['盖帽'],
+        '上场时间': 35.0,
+        '来源': '赛季数据'
+    }
+
+
 def merge_all_data():
     score_df = load_score_data()
     detailed_df = load_detailed_data()
+    season_df = load_season_data()
     
     def clean_player_name(name):
         if isinstance(name, str):
@@ -129,25 +153,93 @@ def merge_all_data():
         return name
     
     score_df['球员'] = score_df['球员'].apply(clean_player_name)
-    
     if not detailed_df.empty:
         detailed_df['球员'] = detailed_df['球员'].apply(clean_player_name)
-        merged_df = score_df.merge(detailed_df, on='球员', how='left', suffixes=('', '_detail'))
-        
-        for col in ['得分', '命中率', '三分命中率', '罚球命中率']:
-            if f'{col}_detail' in merged_df.columns:
-                merged_df[col] = merged_df[f'{col}_detail'].fillna(merged_df[col])
-                merged_df.drop(f'{col}_detail', axis=1, inplace=True)
-        
-        for col in ['篮板', '助攻', '抢断', '盖帽']:
-            if col not in merged_df.columns:
-                merged_df[col] = merged_df['得分'] * (0.3 if col == '篮板' else 0.25 if col == '助攻' else 0.05 if col == '抢断' else 0.04)
-    else:
-        merged_df = score_df.copy()
-        merged_df['篮板'] = merged_df['得分'] * 0.3
-        merged_df['助攻'] = merged_df['得分'] * 0.25
-        merged_df['抢断'] = merged_df['得分'] * 0.05
-        merged_df['盖帽'] = merged_df['得分'] * 0.04
+    
+    all_players = {}
+    
+    for _, row in score_df.iterrows():
+        name = row['球员']
+        if name not in all_players:
+            all_players[name] = {
+                '球员': name,
+                '球队': row['球队'] if '球队' in row.index else '未知',
+                '排名': row['排名'] if '排名' in row.index else 999,
+                '得分': row['得分'],
+                '命中率': row['命中率'],
+                '三分命中率': row['三分命中率'],
+                '罚球命中率': row['罚球命中率'],
+                '上场时间': row['上场时间'] if '上场时间' in row.index else 30,
+                '篮板': None,
+                '助攻': None,
+                '抢断': None,
+                '盖帽': None,
+                '来源': 'score.csv'
+            }
+    
+    if not detailed_df.empty:
+        for _, row in detailed_df.iterrows():
+            name = row['球员']
+            if name in all_players:
+                all_players[name]['得分'] = row['得分']
+                all_players[name]['命中率'] = row['命中率']
+                all_players[name]['三分命中率'] = row['三分命中率']
+                all_players[name]['罚球命中率'] = row['罚球命中率']
+                all_players[name]['篮板'] = row['篮板']
+                all_players[name]['助攻'] = row['助攻']
+                all_players[name]['抢断'] = row['抢断']
+                all_players[name]['盖帽'] = row['盖帽']
+                all_players[name]['来源'] = 'ScoreFouth.csv'
+            else:
+                all_players[name] = {
+                    '球员': name,
+                    '球队': '未知',
+                    '排名': 999,
+                    '得分': row['得分'],
+                    '命中率': row['命中率'],
+                    '三分命中率': row['三分命中率'],
+                    '罚球命中率': row['罚球命中率'],
+                    '篮板': row['篮板'],
+                    '助攻': row['助攻'],
+                    '抢断': row['抢断'],
+                    '盖帽': row['盖帽'],
+                    '上场时间': 35.0,
+                    '来源': 'ScoreFouth.csv'
+                }
+    
+    season_players = season_df['球员'].unique()
+    for player_name in season_players:
+        latest_data = get_player_latest_from_season(season_df, player_name)
+        if latest_data:
+            if player_name in all_players:
+                if all_players[player_name]['篮板'] is None:
+                    all_players[player_name]['篮板'] = latest_data['篮板']
+                    all_players[player_name]['助攻'] = latest_data['助攻']
+                    all_players[player_name]['抢断'] = latest_data['抢断']
+                    all_players[player_name]['盖帽'] = latest_data['盖帽']
+            else:
+                all_players[player_name] = latest_data
+    
+    merged_records = []
+    for name, data in all_players.items():
+        if data['篮板'] is None:
+            data['篮板'] = data['得分'] * 0.3
+        if data['助攻'] is None:
+            data['助攻'] = data['得分'] * 0.25
+        if data['抢断'] is None:
+            data['抢断'] = data['得分'] * 0.05
+        if data['盖帽'] is None:
+            data['盖帽'] = data['得分'] * 0.04
+        merged_records.append(data)
+    
+    merged_df = pd.DataFrame(merged_records)
+    
+    print(f"数据合并完成:")
+    print(f"  - 来自 score.csv: {len(score_df)} 名球员")
+    print(f"  - 来自 ScoreFouth.csv: {len(detailed_df) if not detailed_df.empty else 0} 名球员")
+    print(f"  - 来自赛季数据: {len(season_players)} 名球员")
+    print(f"  - 合并后总计: {len(merged_df)} 名球员")
+    print(f"  - 新增球员 (不在score.csv中): {[p for p in all_players.keys() if p not in score_df['球员'].values]}")
     
     return merged_df
 
@@ -163,3 +255,33 @@ def get_player_season_data(player_name):
     player_data = player_data.sort_values('赛季')
     player_data = player_data.drop_duplicates(subset=['赛季'], keep='first')
     return player_data
+
+
+def find_player_by_name(df, player_name):
+    if df is None or df.empty:
+        return None
+    
+    player_name = player_name.strip()
+    
+    exact_match = df[df['球员'] == player_name]
+    if len(exact_match) > 0:
+        return exact_match.iloc[0]
+    
+    contains_match = df[df['球员'].str.contains(player_name, case=False, na=False)]
+    if len(contains_match) > 0:
+        return contains_match.iloc[0]
+    
+    for idx, row in df.iterrows():
+        db_name = str(row['球员'])
+        if player_name in db_name or db_name in player_name:
+            return row
+    
+    name_parts = player_name.replace('-', ' ').replace('·', ' ').split()
+    for idx, row in df.iterrows():
+        db_name = str(row['球员'])
+        db_parts = db_name.replace('-', ' ').replace('·', ' ').split()
+        common = set(name_parts) & set(db_parts)
+        if len(common) >= 1:
+            return row
+    
+    return None
