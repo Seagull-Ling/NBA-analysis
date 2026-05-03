@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}雷达图对比 - NBA球员数据分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="page-title">
+            <i class="bi bi-radar"></i> 雷达图对比
+        </h2>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> 选择最多4名球员进行雷达图对比，可以直观比较他们的各项能力指标。
+</div>
+
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-plus"></i> 选择球员
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">已选择的球员 (最多4人)</label>
+                    <div class="selected-players" id="selectedPlayers">
+                        <span class="text-muted">请从下方列表选择</span>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <input type="text" class="form-control" id="playerSearch" placeholder="搜索球员...">
+                </div>
+                
+                <div style="max-height: 400px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px;">
+                    {% for player in players %}
+                    <div class="player-select-item" data-index="{{ loop.index0 }}" data-name="{{ player.球员 }}">
+                        <strong>{{ player.球员 }}</strong>
+                        <br><small class="text-muted">{{ player.球队 }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-body text-center">
+                <button class="btn btn-primary btn-lg" id="generateRadarBtn" disabled>
+                    <i class="bi bi-play-circle"></i> 生成雷达图
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card" id="radarCard" style="display: none;">
+            <div class="card-header">
+                <i class="bi bi-radar"></i> 球员雷达图对比
+            </div>
+            <div class="card-body">
+                <div id="radarChart" class="chart-container">
+                </div>
+                
+                <div id="playerDetails" class="mt-4">
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" id="radarPlaceholder">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-radar" style="font-size: 4rem; color: #ccc;"></i>
+                <p class="text-muted mt-3">选择球员后点击"生成雷达图"按钮</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    var selectedIndices = [];
+    var maxSelections = 4;
+    
+    function updateSelectedPlayers() {
+        var container = $('#selectedPlayers');
+        
+        if (selectedIndices.length === 0) {
+            container.html('<span class="text-muted">请从下方列表选择</span>');
+            $('#generateRadarBtn').prop('disabled', true);
+        } else {
+            var html = '';
+            $.each(selectedIndices, function(idx, playerIndex) {
+                var playerName = $('.player-select-item[data-index="' + playerIndex + '"]').data('name');
+                html += '<span class="selected-player-tag">';
+                html += playerName;
+                html += '<span class="remove-btn" data-index="' + playerIndex + '">&times;</span>';
+                html += '</span>';
+            });
+            container.html(html);
+            $('#generateRadarBtn').prop('disabled', false);
+        }
+        
+        $('.player-select-item').each(function() {
+            var index = parseInt($(this).data('index'));
+            if (selectedIndices.indexOf(index) !== -1) {
+                $(this).addClass('selected');
+            } else {
+                $(this).removeClass('selected');
+            }
+        });
+    }
+    
+    $('.player-select-item').click(function() {
+        var index = parseInt($(this).data('index'));
+        var pos = selectedIndices.indexOf(index);
+        
+        if (pos !== -1) {
+            selectedIndices.splice(pos, 1);
+        } else if (selectedIndices.length < maxSelections) {
+            selectedIndices.push(index);
+        }
+        
+        updateSelectedPlayers();
+    });
+    
+    $(document).on('click', '.remove-btn', function(e) {
+        e.stopPropagation();
+        var index = parseInt($(this).data('index'));
+        var pos = selectedIndices.indexOf(index);
+        if (pos !== -1) {
+            selectedIndices.splice(pos, 1);
+        }
+        updateSelectedPlayers();
+    });
+    
+    $('#playerSearch').on('input', function() {
+        var search = $(this).val().toLowerCase();
+        $('.player-select-item').each(function() {
+            var name = $(this).data('name').toLowerCase();
+            if (name.indexOf(search) === -1) {
+                $(this).hide();
+            } else {
+                $(this).show();
+            }
+        });
+    });
+    
+    $('#generateRadarBtn').click(function() {
+        if (selectedIndices.length === 0) {
+            alert('请至少选择一名球员');
+            return;
+        }
+        
+        var btn = $(this);
+        btn.prop('disabled', true);
+        btn.html('<i class="bi bi-hourglass-split"></i> 生成中...');
+        
+        $('#radarPlaceholder').hide();
+        showLoading('radarChart');
+        $('#radarCard').show();
+        
+        $.ajax({
+            url: '/api/radar',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ indices: selectedIndices }),
+            success: function(response) {
+                if (response.success) {
+                    $('#radarChart').html('<img src="data:image/png;base64,' + response.chart + '" alt="雷达图">');
+                    
+                    var detailsHtml = '<div class="row g-3">';
+                    $.each(response.players, function(idx, player) {
+                        detailsHtml += '<div class="col-md-6">';
+                        detailsHtml += '<div class="card">';
+                        detailsHtml += '<div class="card-body">';
+                        detailsHtml += '<h6 class="text-primary mb-2">' + player.name + '</h6>';
+                        detailsHtml += '<small class="text-muted">' + player.team + '</small>';
+                        detailsHtml += '<div class="row mt-2">';
+                        detailsHtml += '<div class="col-6"><small>得分：' + player.score + '</small></div>';
+                        detailsHtml += '<div class="col-6"><small>命中率：' + player.fg.toFixed(1) + '%</small></div>';
+                        detailsHtml += '<div class="col-6"><small>三分：' + player.three.toFixed(1) + '%</small></div>';
+                        detailsHtml += '<div class="col-6"><small>罚球：' + player.ft.toFixed(1) + '%</small></div>';
+                        detailsHtml += '</div></div></div></div>';
+                    });
+                    detailsHtml += '</div>';
+                    $('#playerDetails').html(detailsHtml);
+                } else {
+                    showError('radarChart', response.error || '生成失败');
+                }
+            },
+            error: function() {
+                showError('radarChart', '请求失败，请重试');
+            },
+            complete: function() {
+                btn.prop('disabled', false);
+                btn.html('<i class="bi bi-play-circle"></i> 生成雷达图');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

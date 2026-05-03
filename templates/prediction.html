@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}比赛预测 - NBA球员数据分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="page-title">
+            <i class="bi bi-crystal-ball"></i> 比赛结果预测
+        </h2>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> 基于虚拟比赛数据训练的逻辑回归模型进行预测。选择主队和客队，系统将输出胜负预测和置信度。
+</div>
+
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear"></i> 预测设置
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <label class="form-label fw-bold">
+                        <i class="bi bi-house-fill text-primary"></i> 主队
+                    </label>
+                    <select class="form-select form-select-lg" id="homeTeam">
+                        <option value="">请选择主队...</option>
+                        {% for team in teams %}
+                        <option value="{{ team }}">{{ team }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="text-center mb-4">
+                    <span class="vs-text">VS</span>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold">
+                        <i class="bi bi-airplane-fill text-danger"></i> 客队
+                    </label>
+                    <select class="form-select form-select-lg" id="awayTeam">
+                        <option value="">请选择客队...</option>
+                        {% for team in teams %}
+                        <option value="{{ team }}">{{ team }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="d-grid">
+                    <button class="btn btn-primary btn-lg" id="predictBtn">
+                        <i class="bi bi-crystal-ball"></i> 开始预测
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-database"></i> 虚拟比赛数据预览
+            </div>
+            <div class="card-body">
+                <button class="btn btn-sm btn-outline-primary" id="showDataPreviewBtn">
+                    <i class="bi bi-eye"></i> 查看数据样本
+                </button>
+                <div id="dataPreview" class="mt-3" style="display: none;">
+                    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                        <table class="table table-sm table-hover" id="previewTable">
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-7">
+        <div class="card" id="predictionResultCard" style="display: none;">
+            <div class="card-header">
+                <i class="bi bi-trophy"></i> 预测结果
+            </div>
+            <div class="card-body">
+                <div id="predictionContent">
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" id="predictionPlaceholder">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-crystal-ball" style="font-size: 4rem; color: #ccc;"></i>
+                <p class="text-muted mt-3">选择主队和客队后点击"开始预测"</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#showDataPreviewBtn').click(function() {
+        var btn = $(this);
+        var preview = $('#dataPreview');
+        
+        if (preview.is(':visible')) {
+            preview.hide();
+            btn.html('<i class="bi bi-eye"></i> 查看数据样本');
+        } else {
+            btn.html('<i class="bi bi-hourglass-split"></i> 加载中...');
+            
+            $.ajax({
+                url: '/api/game_data_preview',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        var tableHtml = '<thead><tr>';
+                        var displayCols = ['比赛ID', '比赛日期', '主队', '客队', '主队获胜'];
+                        $.each(displayCols, function(idx, col) {
+                            tableHtml += '<th>' + col + '</th>';
+                        });
+                        tableHtml += '</tr></thead><tbody>';
+                        
+                        $.each(response.preview, function(idx, row) {
+                            tableHtml += '<tr>';
+                            $.each(displayCols, function(cIdx, col) {
+                                if (col === '主队获胜') {
+                                    tableHtml += '<td>' + (row[col] ? '<span class="badge bg-success">胜</span>' : '<span class="badge bg-danger">负</span>') + '</td>';
+                                } else {
+                                    tableHtml += '<td>' + row[col] + '</td>';
+                                }
+                            });
+                            tableHtml += '</tr>';
+                        });
+                        tableHtml += '</tbody>';
+                        
+                        $('#previewTable').html(tableHtml);
+                        preview.show();
+                        btn.html('<i class="bi bi-eye-slash"></i> 隐藏数据');
+                    }
+                }
+            });
+        }
+    });
+    
+    $('#predictBtn').click(function() {
+        var homeTeam = $('#homeTeam').val();
+        var awayTeam = $('#awayTeam').val();
+        
+        if (!homeTeam || !awayTeam) {
+            alert('请选择主队和客队');
+            return;
+        }
+        
+        if (homeTeam === awayTeam) {
+            alert('主队和客队不能相同');
+            return;
+        }
+        
+        var btn = $(this);
+        btn.prop('disabled', true);
+        btn.html('<i class="bi bi-hourglass-split"></i> 预测中...');
+        
+        $('#predictionPlaceholder').hide();
+        showLoading('predictionContent');
+        $('#predictionResultCard').show();
+        
+        $.ajax({
+            url: '/api/predict',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ home_team: homeTeam, away_team: awayTeam }),
+            success: function(response) {
+                if (response.success) {
+                    var result = response.result;
+                    var winner = result['预测主队获胜'] ? result['主队'] : result['客队'];
+                    
+                    var html = '<div class="prediction-result">';
+                    
+                    html += '<div class="winner-badge mb-4">';
+                    html += '<i class="bi bi-trophy-fill"></i> 预测获胜: ' + winner;
+                    html += '</div>';
+                    
+                    html += '<div class="row align-items-center mb-4">';
+                    html += '<div class="col-5 text-end">';
+                    html += '<div class="team-badge mx-auto mb-2" style="background: linear-gradient(135deg, var(--primary-color) 0%, #2d5aa0 100%);">' + result['主队'].substring(0, 2) + '</div>';
+                    html += '<h5>' + result['主队'] + '</h5>';
+                    html += '<small class="text-muted">(主场)</small>';
+                    html += '</div>';
+                    
+                    html += '<div class="col-2 text-center">';
+                    html += '<div class="vs-text">' + result['预测主队得分'] + ' : ' + result['预测客队得分'] + '</div>';
+                    html += '</div>';
+                    
+                    html += '<div class="col-5 text-start">';
+                    html += '<div class="team-badge mx-auto mb-2" style="background: linear-gradient(135deg, var(--secondary-color) 0%, #ff4b50 100%);">' + result['客队'].substring(0, 2) + '</div>';
+                    html += '<h5>' + result['客队'] + '</h5>';
+                    html += '<small class="text-muted">(客场)</small>';
+                    html += '</div>';
+                    html += '</div>';
+                    
+                    html += '<div class="mb-4">';
+                    html += '<div class="d-flex justify-content-between mb-1">';
+                    html += '<span><strong>' + result['主队'] + '</strong> (' + result['主队胜率'] + '%)</span>';
+                    html += '<span><strong>' + result['客队'] + '</strong> (' + result['客队胜率'] + '%)</span>';
+                    html += '</div>';
+                    html += '<div class="probability-bar">';
+                    html += '<div class="probability-home" style="width: ' + result['主队胜率'] + '%;">' + (result['主队胜率'] > 20 ? result['主队胜率'] + '%' : '') + '</div>';
+                    html += '<div class="probability-away" style="width: ' + result['客队胜率'] + '%;">' + (result['客队胜率'] > 20 ? result['客队胜率'] + '%' : '') + '</div>';
+                    html += '</div>';
+                    html += '</div>';
+                    
+                    html += '<div class="row g-3">';
+                    html += '<div class="col-6">';
+                    html += '<div class="card">';
+                    html += '<div class="card-body">';
+                    html += '<h6 class="text-primary"><i class="bi bi-house"></i> 主队数据</h6>';
+                    html += '<div class="row">';
+                    html += '<div class="col-6"><small>近期胜率: ' + result['主队数据']['近期胜率'] + '%</small></div>';
+                    html += '<div class="col-6"><small>平均得分: ' + result['主队数据']['平均得分'] + '</small></div>';
+                    html += '<div class="col-6"><small>平均失分: ' + result['主队数据']['平均失分'] + '</small></div>';
+                    html += '<div class="col-6"><small>状态: ' + result['主队数据']['状态'] + '</small></div>';
+                    html += '</div>';
+                    html += '</div>';
+                    html += '</div>';
+                    html += '</div>';
+                    
+                    html += '<div class="col-6">';
+                    html += '<div class="card">';
+                    html += '<div class="card-body">';
+                    html += '<h6 class="text-danger"><i class="bi bi-airplane"></i> 客队数据</h6>';
+                    html += '<div class="row">';
+                    html += '<div class="col-6"><small>近期胜率: ' + result['客队数据']['近期胜率'] + '%</small></div>';
+                    html += '<div class="col-6"><small>平均得分: ' + result['客队数据']['平均得分'] + '</small></div>';
+                    html += '<div class="col-6"><small>平均失分: ' + result['客队数据']['平均失分'] + '</small></div>';
+                    html += '<div class="col-6"><small>状态: ' + result['客队数据']['状态'] + '</small></div>';
+                    html += '</div>';
+                    html += '</div>';
+                    html += '</div>';
+                    html += '</div>';
+                    html += '</div>';
+                    
+                    html += '<div class="alert alert-info mt-4">';
+                    html += '<i class="bi bi-info-circle"></i> 模型准确率: ' + result['模型准确率'] + '% | 此预测基于虚拟比赛数据，仅供演示使用';
+                    html += '</div>';
+                    
+                    html += '</div>';
+                    
+                    $('#predictionContent').html(html);
+                } else {
+                    showError('predictionContent', response.error || '预测失败');
+                }
+            },
+            error: function() {
+                showError('predictionContent', '请求失败，请重试');
+            },
+            complete: function() {
+                btn.prop('disabled', false);
+                btn.html('<i class="bi bi-crystal-ball"></i> 开始预测');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
