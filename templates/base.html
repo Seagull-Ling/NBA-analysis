@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NBA球员数据分析系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1a4b8c;
+            --secondary-color: #e03a3e;
+            --accent-color: #f9a01b;
+            --dark-bg: #1a1a2e;
+            --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(90deg, var(--primary-color) 0%, #2d5aa0 100%);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.4rem;
+            color: #fff !important;
+        }
+        
+        .navbar-brand i {
+            color: var(--accent-color);
+        }
+        
+        .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border-radius: 20px;
+            margin: 0 4px;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            color: #fff !important;
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+        
+        .nav-link.active {
+            background-color: var(--accent-color);
+        }
+        
+        .main-container {
+            padding-top: 30px;
+            padding-bottom: 60px;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background: #fff;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-header {
+            background: linear-gradient(90deg, var(--primary-color) 0%, #2d5aa0 100%);
+            color: white;
+            border-radius: 16px 16px 0 0 !important;
+            border: none;
+            font-weight: 600;
+            padding: 15px 20px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, var(--primary-color) 0%, #2d5aa0 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 24px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(90deg, #164075 0%, #254d8a 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(26, 75, 140, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(90deg, var(--secondary-color) 0%, #ff4b50 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 24px;
+            font-weight: 500;
+        }
+        
+        .btn-success {
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 24px;
+            font-weight: 500;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+            background: linear-gradient(90deg, var(--primary-color) 0%, #2d5aa0 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(26, 75, 140, 0.05);
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card i {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+            color: var(--primary-color);
+        }
+        
+        .chart-container {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .chart-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .story-content {
+            white-space: pre-wrap;
+            line-height: 1.8;
+            font-size: 1rem;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .team-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: white;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #2d5aa0 100%);
+        }
+        
+        .vs-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+        
+        .prediction-result {
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .winner-badge {
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 10px 30px;
+            border-radius: 25px;
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            color: white;
+            display: inline-block;
+        }
+        
+        .probability-bar {
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #e9ecef;
+            display: flex;
+        }
+        
+        .probability-home {
+            background: linear-gradient(90deg, var(--primary-color) 0%, #2d5aa0 100%);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            transition: width 0.5s ease;
+        }
+        
+        .probability-away {
+            background: linear-gradient(90deg, var(--secondary-color) 0%, #ff4b50 100%);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            transition: width 0.5s ease;
+        }
+        
+        .player-select-item {
+            cursor: pointer;
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.2s ease;
+        }
+        
+        .player-select-item:hover {
+            background: #f0f4f8;
+        }
+        
+        .player-select-item.selected {
+            background: rgba(26, 75, 140, 0.1);
+            border-left: 3px solid var(--primary-color);
+        }
+        
+        .selected-players {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .selected-player-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            background: linear-gradient(90deg, var(--primary-color) 0%, #2d5aa0 100%);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .selected-player-tag .remove-btn {
+            cursor: pointer;
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+        
+        .selected-player-tag .remove-btn:hover {
+            opacity: 1;
+        }
+        
+        .alert-info {
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(90deg, #dbeafe 0%, #bfdbfe 100%);
+            color: #1e40af;
+        }
+        
+        .page-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .page-title i {
+            font-size: 2.5rem;
+            color: var(--secondary-color);
+        }
+        
+        .feature-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+            color: inherit;
+            text-decoration: none;
+        }
+        
+        .feature-card i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #2d5aa0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .feature-card h4 {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .feature-card p {
+            color: #666;
+            margin-bottom: 0;
+        }
+        
+        .footer {
+            background: var(--dark-bg);
+            color: rgba(255, 255, 255, 0.7);
+            padding: 30px 0;
+            margin-top: 50px;
+        }
+        
+        .footer a {
+            color: var(--accent-color);
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="bi bi-basketball"></i> NBA球员数据分析系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+                            <i class="bi bi-house-door"></i> 首页
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'players' %}active{% endif %}" href="{{ url_for('players') }}">
+                            <i class="bi bi-people"></i> 球员数据
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'analysis' %}active{% endif %}" href="{{ url_for('analysis') }}">
+                            <i class="bi bi-graph-up"></i> 综合评分分析
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'radar' %}active{% endif %}" href="{{ url_for('radar') }}">
+                            <i class="bi bi-radar"></i> 雷达图对比
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'story' %}active{% endif %}" href="{{ url_for('story') }}">
+                            <i class="bi bi-journal-text"></i> 动态数据故事
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'report' %}active{% endif %}" href="{{ url_for('report') }}">
+                            <i class="bi bi-file-earmark-text"></i> 分析报告
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'prediction' %}active{% endif %}" href="{{ url_for('prediction') }}">
+                            <i class="bi bi-crystal-ball"></i> 比赛预测
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container main-container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="footer">
+        <div class="container text-center">
+            <p class="mb-2">
+                <i class="bi bi-basketball"></i> NBA球员数据分析系统
+            </p>
+            <p class="mb-0" style="font-size: 0.85rem;">
+                Built with Flask & Python | 数据分析 & 可视化 & 预测
+            </p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <script>
+        function showLoading(containerId) {
+            $('#' + containerId).html('<div class="loading"><div class="spinner-border" role="status"><span class="visually-hidden">加载中...</span></div><p class="mt-3">数据加载中，请稍候...</p></div>').show();
+        }
+        
+        function showError(containerId, message) {
+            $('#' + containerId).html('<div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> ' + message + '</div>').show();
+        }
+        
+        function formatPercentage(value) {
+            return (value * 100).toFixed(1) + '%';
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

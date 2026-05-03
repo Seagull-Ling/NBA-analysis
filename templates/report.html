@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}分析报告 - NBA球员数据分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="page-title">
+            <i class="bi bi-file-earmark-text"></i> 生成分析报告
+        </h2>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> 生成完整的联盟球员数据分析报告，包括得分榜、聚类分析结果、联盟整体数据统计等内容。报告可下载保存。
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center">
+                <button class="btn btn-primary btn-lg" id="generateReportBtn">
+                    <i class="bi bi-file-earmark-plus"></i> 生成综合报告
+                </button>
+                <a href="{{ url_for('download_report') }}" class="btn btn-success btn-lg ms-3" id="downloadReportBtn" style="display: none;">
+                    <i class="bi bi-download"></i> 下载报告
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row" id="reportResults" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-text"></i> 综合分析报告
+            </div>
+            <div class="card-body">
+                <div id="reportContent" class="story-content" style="font-family: 'Microsoft YaHei', monospace;">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row" id="reportPlaceholder">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-file-earmark-text" style="font-size: 4rem; color: #ccc;"></i>
+                <p class="text-muted mt-3">点击上方按钮生成综合分析报告</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#generateReportBtn').click(function() {
+        var btn = $(this);
+        btn.prop('disabled', true);
+        btn.html('<i class="bi bi-hourglass-split"></i> 生成中...');
+        
+        $('#reportPlaceholder').hide();
+        showLoading('reportContent');
+        $('#reportResults').show();
+        
+        $.ajax({
+            url: '/api/report',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    $('#reportContent').text(response.content);
+                    $('#downloadReportBtn').show();
+                } else {
+                    showError('reportContent', response.error || '生成失败');
+                }
+            },
+            error: function() {
+                showError('reportContent', '请求失败，请重试');
+            },
+            complete: function() {
+                btn.prop('disabled', false);
+                btn.html('<i class="bi bi-file-earmark-plus"></i> 生成综合报告');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
