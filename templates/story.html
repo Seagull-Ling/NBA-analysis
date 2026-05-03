@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}动态数据故事 - NBA球员数据分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="page-title">
+            <i class="bi bi-journal-text"></i> 动态数据故事
+        </h2>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> 选择一名球员，系统将基于规则引擎自动生成详细的分析报告，包括得分能力、投篮效率、角色定位等多维度分析。
+</div>
+
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person"></i> 选择球员
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <input type="text" class="form-control" id="playerSearchStory" placeholder="搜索球员...">
+                </div>
+                
+                <div style="max-height: 500px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px;">
+                    {% for player in players %}
+                    <div class="player-select-item-story" data-name="{{ player.球员 }}" data-rank="{{ player.排名 }}">
+                        <span class="badge bg-primary me-2">#{{ player.排名 }}</span>
+                        <strong>{{ player.球员 }}</strong>
+                        <br><small class="text-muted">{{ player.球队 }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card" id="storyCard" style="display: none;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-journal-text"></i> <span id="storyTitle">球员分析报告</span></span>
+                <button class="btn btn-sm btn-primary" id="downloadStoryBtn">
+                    <i class="bi bi-download"></i> 下载报告
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="storyContent" class="story-content">
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" id="storyPlaceholder">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-journal-text" style="font-size: 4rem; color: #ccc;"></i>
+                <p class="text-muted mt-3">从左侧选择一名球员查看详细分析</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    var currentStory = '';
+    var currentPlayerName = '';
+    
+    $('#playerSearchStory').on('input', function() {
+        var search = $(this).val().toLowerCase();
+        $('.player-select-item-story').each(function() {
+            var name = $(this).data('name').toLowerCase();
+            if (name.indexOf(search) === -1) {
+                $(this).hide();
+            } else {
+                $(this).show();
+            }
+        });
+    });
+    
+    $('.player-select-item-story').click(function() {
+        var playerName = $(this).data('name');
+        currentPlayerName = playerName;
+        
+        $('.player-select-item-story').removeClass('selected');
+        $(this).addClass('selected');
+        
+        $('#storyPlaceholder').hide();
+        showLoading('storyContent');
+        $('#storyCard').show();
+        
+        $.ajax({
+            url: '/api/story',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ player_name: playerName }),
+            success: function(response) {
+                if (response.success) {
+                    currentStory = response.story;
+                    $('#storyTitle').text(playerName + ' 分析报告');
+                    $('#storyContent').text(response.story);
+                } else {
+                    showError('storyContent', response.error || '生成失败');
+                }
+            },
+            error: function() {
+                showError('storyContent', '请求失败，请重试');
+            }
+        });
+    });
+    
+    $('#downloadStoryBtn').click(function() {
+        if (!currentStory) {
+            alert('请先生成报告');
+            return;
+        }
+        
+        var blob = new Blob([currentStory], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = currentPlayerName + '_分析报告.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+});
+</script>
+{% endblock %}

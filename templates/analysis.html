@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}综合评分分析 - NBA球员数据分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="page-title">
+            <i class="bi bi-graph-up"></i> 综合评分分析
+        </h2>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> 提供两种分析功能：K-Means聚类分析（球员分类）和综合评分分析（得分与效率排行）。可独立运行任意一个功能。
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-diagram-3"></i> 球员聚类分析
+            </div>
+            <div class="card-body text-center">
+                <p class="text-muted mb-3">使用K-Means算法对球员进行分类分析</p>
+                <button class="btn btn-primary btn-lg" id="runAnalysisBtn">
+                    <i class="bi bi-play-circle"></i> 运行聚类分析
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> 综合评分分析
+            </div>
+            <div class="card-body text-center">
+                <p class="text-muted mb-3">查看得分排行、效率分析等统计图表</p>
+                <button class="btn btn-success btn-lg" id="runScoreAnalysisBtn">
+                    <i class="bi bi-bar-chart"></i> 查看得分分析
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row" id="analysisResults" style="display: none;">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-diagram-3"></i> 聚类分析图表
+            </div>
+            <div class="card-body">
+                <div id="clusteringChart" class="chart-container">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card" id="clusterInfo">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 聚类信息
+            </div>
+            <div class="card-body" id="clusterInfoBody">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4" id="scoreAnalysisResults" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> 得分与命中率分析
+            </div>
+            <div class="card-body">
+                <div id="scoreChart" class="chart-container">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4" id="statsSummary" style="display: none;">
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card">
+            <i class="bi bi-bullseye"></i>
+            <div class="stat-number" id="avgScore">--</div>
+            <div class="stat-label">平均得分</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+            <i class="bi bi-check-circle"></i>
+            <div class="stat-number" id="avgFg">--</div>
+            <div class="stat-label">平均命中率</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card" style="background: linear-gradient(135deg, #f9a01b 0%, #e08600 100%);">
+            <i class="bi bi-star"></i>
+            <div class="stat-number" id="avgThree">--</div>
+            <div class="stat-label">平均三分命中率</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card" style="background: linear-gradient(135deg, #e03a3e 0%, #ff4b50 100%);">
+            <i class="bi bi-award"></i>
+            <div class="stat-number" id="avgFt">--</div>
+            <div class="stat-label">平均罚球命中率</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#runAnalysisBtn').click(function() {
+        var btn = $(this);
+        btn.prop('disabled', true);
+        btn.html('<i class="bi bi-hourglass-split"></i> 分析中...');
+        
+        $('#analysisResults').show();
+        showLoading('clusteringChart');
+        
+        $.ajax({
+            url: '/api/clustering',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    $('#clusteringChart').html('<img src="data:image/png;base64,' + response.chart + '" alt="聚类分析图表">');
+                    
+                    var clusterHtml = '';
+                    $.each(response.clusters, function(idx, cluster) {
+                        clusterHtml += '<div class="mb-3">';
+                        clusterHtml += '<h6 class="text-primary"><i class="bi bi-circle-fill"></i> ' + cluster.name + '</h6>';
+                        clusterHtml += '<p class="mb-1"><strong>' + cluster.count + '</strong> 名球员</p>';
+                        clusterHtml += '<small class="text-muted">代表球员：' + cluster.players.join('、') + '</small>';
+                        clusterHtml += '</div>';
+                    });
+                    $('#clusterInfoBody').html(clusterHtml);
+                } else {
+                    showError('clusteringChart', response.error || '分析失败');
+                }
+            },
+            error: function() {
+                showError('clusteringChart', '请求失败，请重试');
+            },
+            complete: function() {
+                btn.prop('disabled', false);
+                btn.html('<i class="bi bi-play-circle"></i> 运行聚类分析');
+            }
+        });
+    });
+    
+    $('#runScoreAnalysisBtn').click(function() {
+        var btn = $(this);
+        btn.prop('disabled', true);
+        btn.html('<i class="bi bi-hourglass-split"></i> 加载中...');
+        
+        $('#scoreAnalysisResults').show();
+        $('#scoreChart').show();
+        showLoading('scoreChart');
+        
+        $.ajax({
+            url: '/api/score_analysis',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    $('#scoreChart').html('<img src="data:image/png;base64,' + response.chart + '" alt="得分分析图表">');
+                    
+                    $('#avgScore').text(response.stats.avg_score);
+                    $('#avgFg').text(response.stats.avg_fg + '%');
+                    $('#avgThree').text(response.stats.avg_three + '%');
+                    $('#avgFt').text(response.stats.avg_ft + '%');
+                    
+                    $('#statsSummary').show();
+                } else {
+                    showError('scoreChart', response.error || '分析失败');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('Error:', xhr, status, error);
+                showError('scoreChart', '请求失败，请重试');
+            },
+            complete: function() {
+                btn.prop('disabled', false);
+                btn.html('<i class="bi bi-bar-chart"></i> 查看得分分析');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - NBA球员数据分析系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold" style="color: var(--primary-color);">
+                <i class="bi bi-basketball" style="color: var(--secondary-color);"></i> NBA球员数据分析系统
+            </h1>
+            <p class="lead text-muted mt-3">
+                基于数据科学的球员分析平台 | 聚类分析 | 雷达图对比 | 智能预测
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-5">
+    <div class="col-lg-3 col-md-6">
+        <a href="{{ url_for('players') }}" class="feature-card">
+            <i class="bi bi-people"></i>
+            <h4>球员数据</h4>
+            <p>查看所有球员的详细数据，包括得分、命中率、三分球等关键指标</p>
+        </a>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <a href="{{ url_for('analysis') }}" class="feature-card">
+            <i class="bi bi-graph-up"></i>
+            <h4>综合评分分析</h4>
+            <p>使用K-Means聚类算法对球员进行分类，分析不同类型球员的特点</p>
+        </a>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <a href="{{ url_for('radar') }}" class="feature-card">
+            <i class="bi bi-radar"></i>
+            <h4>雷达图对比</h4>
+            <p>直观对比多名球员的各项能力指标，发现优势与不足</p>
+        </a>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <a href="{{ url_for('story') }}" class="feature-card">
+            <i class="bi bi-journal-text"></i>
+            <h4>动态数据故事</h4>
+            <p>选择一名球员，系统自动生成详细的分析报告和评价</p>
+        </a>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <a href="{{ url_for('report') }}" class="feature-card">
+            <i class="bi bi-file-earmark-text"></i>
+            <h4>分析报告</h4>
+            <p>生成完整的联盟球员数据分析报告，支持下载保存</p>
+        </a>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <a href="{{ url_for('prediction') }}" class="feature-card">
+            <i class="bi bi-crystal-ball"></i>
+            <h4>比赛预测</h4>
+            <p>基于历史数据和逻辑回归模型，预测比赛胜负结果</p>
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 系统介绍
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">NBA球员数据分析平台</h5>
+                <p class="card-text">
+                    本系统基于Python Flask框架开发，集成了数据爬取、数据清洗、机器学习分析、可视化展示等功能模块。
+                </p>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <h6><i class="bi bi-check-circle text-success"></i> 主要功能</h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">• 球员数据浏览与筛选</li>
+                            <li class="mb-2">• K-Means聚类分析</li>
+                            <li class="mb-2">• 多球员雷达图对比</li>
+                            <li class="mb-2">• 自动化分析报告生成</li>
+                            <li class="mb-2">• 比赛结果预测</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="bi bi-tools text-primary"></i> 技术栈</h6>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">• Python 3.9+</li>
+                            <li class="mb-2">• Flask Web框架</li>
+                            <li class="mb-2">• Pandas 数据处理</li>
+                            <li class="mb-2">• Scikit-learn 机器学习</li>
+                            <li class="mb-2">• Matplotlib 可视化</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> 快速操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('players') }}" class="btn btn-primary">
+                        <i class="bi bi-people"></i> 查看球员数据
+                    </a>
+                    <a href="{{ url_for('analysis') }}" class="btn btn-primary">
+                        <i class="bi bi-graph-up"></i> 开始聚类分析
+                    </a>
+                    <a href="{{ url_for('prediction') }}" class="btn btn-success">
+                        <i class="bi bi-crystal-ball"></i> 预测比赛结果
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-star"></i> 数据统计
+            </div>
+            <div class="card-body">
+                <div class="stat-card" style="background: linear-gradient(135deg, #1a4b8c 0%, #2d5aa0 100%);">
+                    <i class="bi bi-people"></i>
+                    <div class="stat-number">50+</div>
+                    <div class="stat-label">分析球员</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #e03a3e 0%, #ff4b50 100%);">
+                    <i class="bi bi-trophy"></i>
+                    <div class="stat-number">6</div>
+                    <div class="stat-label">功能模块</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                    <i class="bi bi-calendar-event"></i>
+                    <div class="stat-number">1000+</div>
+                    <div class="stat-label">虚拟比赛数据</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
